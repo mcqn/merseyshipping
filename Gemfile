@@ -1,3 +1,7 @@
-source 'https://rubygems.org'
+# frozen_string_literal: true
 
-gem 'twitter'
+source "https://rubygems.org"
+
+# gem "rails"
+
+gem "nmea_plus", "~> 1.1"

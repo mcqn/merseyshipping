@@ -1,29 +1,42 @@
 require 'socket'
 require 'nmea_plus'
+require './ship'
 require 'pp'
-
-decoder = NMEAPlus::Decoder.new
 
 u1 = UDPSocket.new
 u1.bind("127.0.0.1", 12345)
 
-while 1
-  packet = u1.recvfrom(1000)
-  #puts packet
-  begin
-    message = decoder.parse(packet[0])
-  rescue Exception => e
-    puts "failed to parse, error #{e}"
-  end
+ships = {}
+coastal_stations = {
+  2320813 => "Mostyn",
+  2320834 => "Seaforth",
+  2320772 => "Crosby",
+  2320822 => "Trelawnyd"
+}
+
+decoder = NMEAPlus::SourceDecoder.new(u1)
+decoder.each_complete_message do |message|
   #puts message.data_type
   if "AIVDM" == message.data_type
     #puts "message_type: #{message.ais.message_type}"                   # prints 5
     #puts "repeat_indicator: #{message.ais.repeat_indicator}"               # prints 0
     #puts message.ais.source_mmsi                    # prints 603916439
+    #puts message.inspect
     #puts message.ais.inspect
     a = message.ais
-    speed = defined?(a.speed_over_ground) ? a.speed_over_ground : "n/a"
-    puts "#{a.source_mmsi} #{a.source_mmsi_info.category_description} [#{a.longitude} #{a.latitude}] speed #{speed}"
+    if a.source_mmsi_info.category_description == "Individual ship"
+      unless ships.include?(a.source_mmsi)
+        puts "### AHOY!  New ship #{a.source_mmsi} spotted"
+        ships[a.source_mmsi] = Ship.new(a.source_mmsi)
+      end
+      ships[a.source_mmsi].update(a)
+    elsif a.source_mmsi_info.category_description == "Coast station"
+      puts "==> Coast station #{coastal_stations[a.source_mmsi]} [#{a.longitude}, #{a.latitude}] epfd_type: #{a.epfd_type} raim? #{a.raim?}"
+    else
+      puts "###### Unexpected MMSI type #{a.source_mmsi_info.category_description}"
+      puts a.source_mmsi_info.inspect
+      puts a.inspect
+    end
     #puts message.ais.ais_version unless message.ais.ais_version.nil?                    # prints 0
     #puts message.ais.imo_number unless message.ais.imo_number.nil?                     # prints 439303422
     #puts message.ais.callsign.strip unless message.ais.callsign.nil?                 # prints "ZA83R"

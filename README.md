@@ -1,6 +1,17 @@
 merseyshipping
 ==============
 
+Ruby script to receive AIS messages over UDP from [AIS Catcher](https://www.aiscatcher.org/) and post details to Mastodon.
+
+Expects two environment variables to be set for the Mastodon publishing:
+
+* `MASTODON_SITE` - the URL prefix for the Mastodon instance you're publishing to; e.g. "https://mastodon.social"
+* `MASTODON_BEARER_TOKEN` - the access token from an "app" you've created on the Mastodon account updates should be published to
+
+
+
+### Previous readme from the ShipAIS.com/Twitter version.
+
 Simple ruby script to watch ShipAIS.com and tweet whenever boats leave or enter the river Mersey
 
 Comes with a simple etc/init.d script to allow it to be integrated into monit for montioring, but for simple usage...

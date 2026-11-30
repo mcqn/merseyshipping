@@ -1,6 +1,7 @@
 require 'socket'
 require 'nmea_plus'
 require './ship'
+require './mastodon'
 require 'pp'
 
 u1 = UDPSocket.new
@@ -13,6 +14,11 @@ coastal_stations = {
   2320772 => "Crosby",
   2320822 => "Trelawnyd"
 }
+
+MASTODON_SITE = ENV['MASTODON_SITE']
+MASTODON_BEARER_TOKEN = ENV['MASTODON_BEARER_TOKEN']
+
+mastodon = Mastodon.new(MASTODON_SITE, MASTODON_BEARER_TOKEN)
 
 decoder = NMEAPlus::SourceDecoder.new(u1)
 decoder.each_complete_message do |message|
@@ -29,7 +35,10 @@ decoder.each_complete_message do |message|
         puts "### AHOY!  New ship #{a.source_mmsi} spotted"
         ships[a.source_mmsi] = Ship.new(a.source_mmsi)
       end
-      ships[a.source_mmsi].update(a)
+      events = ships[a.source_mmsi].update(a)
+      events.each do |event|
+        mastodon.toot(event)
+      end
     elsif a.source_mmsi_info.category_description == "Coast station"
       puts "==> Coast station #{coastal_stations[a.source_mmsi]} [#{a.longitude}, #{a.latitude}] epfd_type: #{a.epfd_type} raim? #{a.raim?}"
     else
